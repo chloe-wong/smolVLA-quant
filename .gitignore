@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+*.egg-info/
+dist/
+build/
+.venv/
+*.json          # trace files from simulation
+*.bin
+*.pt
+*.safetensors

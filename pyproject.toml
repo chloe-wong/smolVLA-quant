@@ -3,11 +3,23 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.backends.legacy:build"
 
 [project]
-name = "smolvla_inout"
+name = "smolvla-quant"
 version = "0.1.0"
-description = "MX quantization eval infrastructure for SmolVLA"
+description = "Hardware-accurate matmul and vector-op simulation for SmolVLA"
 requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.1",
+    "numpy",
+    "numba",
+    "transformers",
+    "lerobot",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["smolvla_inout*"]
+include = [
+    "smolvla_inout*",
+    "funct_models_vector*",
+    "funct_models_ipt*",
+    "func_models_sa*",
+]
