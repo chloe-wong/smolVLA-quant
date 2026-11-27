@@ -129,10 +129,30 @@ def e4m3_prod_to_aligned_int(prod_bits: int, anchor_exp: int, int_width: int) ->
 
 
 def aligned_int_to_bf16(int_in: int, anchor_exp: int, int_width: int) -> int:
+    """One RNE rounding from the integer to BF16 (INToRecFN); going through float32 rounded twice."""
     int_in = wrap_signed(int_in, int_width)
     if int_in == 0:
         return 0
-    return f32_to_bf16_bits_rne(math.ldexp(float(int_in), anchor_exp - (int_width - 1)))
+    sign = 1 if int_in < 0 else 0
+    mag = -int_in if sign else int_in
+    nbits = mag.bit_length()
+    unb_exp = (nbits - 1) + anchor_exp - (int_width - 1)
+    if nbits > 8:
+        shift = nbits - 8
+        top, rem, half = mag >> shift, mag & ((1 << shift) - 1), 1 << (shift - 1)
+        if rem > half or (rem == half and (top & 1)):
+            top += 1
+    else:
+        top = mag << (8 - nbits)
+    if top >= 256:
+        top >>= 1
+        unb_exp += 1
+    biased = unb_exp + 127
+    if biased >= 0xFF:
+        return 0xFF7F if sign else 0x7F7F
+    if biased <= 0:
+        return 0
+    return (sign << 15) | (biased << 7) | (top & 0x7F)
 
 
 def bf16_scale_to_e4m3(bf16_bits: int, scale_exp: int) -> int:

@@ -193,8 +193,8 @@ static inline uint32_t aat_compute_lane(
     /* --- Accumulate products --- */
     int32_t prod_sum = 0;
     for (int i = 0; i < vec_len; i++)
-        prod_sum = wrap_signed(prod_sum +
-                   e4m3_prod_to_aligned_int(prod_s0[i], anchor, int_width),
+        prod_sum = wrap_signed((int32_t)((uint32_t)prod_sum +
+                   (uint32_t)e4m3_prod_to_aligned_int(prod_s0[i], anchor, int_width)),
                    int_width);
 
     if (prod_s0 != prod_stack) free(prod_s0);
@@ -207,7 +207,8 @@ static inline uint32_t aat_compute_lane(
         addend_int = ieee_to_aligned_int(psum, IPT_psumFmt(), anchor, int_width);
 
     /* --- Final sum → BF16 → output format --- */
-    int32_t  total     = wrap_signed(prod_sum + addend_int, int_width);
+    int32_t  total     = wrap_signed((int32_t)((uint32_t)prod_sum + (uint32_t)addend_int),
+                                     int_width);
     uint16_t bf16_res  = aligned_int_to_bf16(total, anchor, int_width);
     return output_conv_stage(bf16_res, out_fmt_sel, scale_exp);
 }
