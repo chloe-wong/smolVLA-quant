@@ -218,9 +218,9 @@ static inline int32_t e4m3_prod_to_aligned_int(uint16_t prod_bits,
        Python's arbitrary-precision integers.                               */
     uint64_t shifted;
     if (rshift < 0)
-        shifted = sig_wide << (-rshift);
+        shifted = (-rshift >= 64) ? 0 : sig_wide << (-rshift);
     else
-        shifted = sig_wide >> rshift;
+        shifted = (rshift >= 64) ? 0 : sig_wide >> rshift;
 
     /* Mask to int_width bits (same as Python's  & ((1 << int_width) - 1)  */
     uint64_t mask64 = (int_width < 64) ? (((uint64_t)1 << int_width) - 1u)
