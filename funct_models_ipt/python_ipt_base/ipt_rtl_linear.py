@@ -177,6 +177,7 @@ class IPTLinearRTLFunction:
 
         prepared = {
             "key": key,
+            "w_ref": w_q, "b_ref": b_q,  # keep alive: the key holds only data_ptr, which can be reused
             "b_e4m3_list": b_e4m3_list,
             "prepared_weight_tiles": prepared_weight_tiles,
         }
