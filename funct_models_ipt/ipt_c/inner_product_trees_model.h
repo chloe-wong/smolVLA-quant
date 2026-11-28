@@ -174,6 +174,13 @@ static inline uint32_t aat_compute_lane(
     /* --- Addend exponent --- */
     int addend_exp = sentinel;
 
+    /* e4m3ToBf16 flushes zero/subnormal bias codes and the NaN code (exp 15, mant 7) to zero */
+    if (addend_sel == AddendSel_UseBias) {
+        int be = (bias >> 3) & 0xF;
+        if (be == 0 || (be == 0xF && (bias & 7) == 7))
+            bias = 0;
+    }
+
     if (addend_sel == AddendSel_UseBias) {
         int bef = (bias >> t->bias_mant_bits) & t->bias_exp_mask;
         int bz  = (bias >> t->bias_mant_bits) & t->bias_zero_mask;

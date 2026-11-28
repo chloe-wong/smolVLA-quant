@@ -52,6 +52,13 @@ def _prod_to_aligned(prod_bits: np.int32, anchor: np.int32) -> np.int64:
 
 
 @njit(cache=True, inline="always")
+def _flush_bias(b: np.int32) -> np.int32:
+    """e4m3ToBf16 flushes zero/subnormal bias codes and the NaN code (exp 15, mant 7) to zero."""
+    e = (b >> np.int32(3)) & np.int32(0xF)
+    return np.int32(0) if (e == np.int32(0) or (e == np.int32(0xF) and (b & np.int32(7)) == np.int32(7))) else b
+
+
+@njit(cache=True, inline="always")
 def _bias_to_aligned(bias_bits: np.int32, anchor: np.int32) -> np.int64:
     """ieee_to_aligned_int for E4M3 bias (mant=3, ieeeBias=7), int_width=32.
 
@@ -288,7 +295,7 @@ def compute_lanes_batch(
 
             # ── Addend exponent ──────────────────────────────────────────
             addend_exp = SENTINEL
-            b_bits = np.int32(bias[lane_idx]) & np.int32(0xFF)
+            b_bits = _flush_bias(np.int32(bias[lane_idx]) & np.int32(0xFF))
             p_bits = psum_row[lane_idx]       & np.int32(0xFFFF)
 
             if addend_sel == np.int32(1):    # UseBias
