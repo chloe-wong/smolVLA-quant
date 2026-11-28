@@ -260,6 +260,10 @@ static inline uint16_t aligned_int_to_bf16(int32_t int_in,
 
 static inline uint8_t bf16_scale_to_e4m3(uint16_t bf16_bits, int scale_exp)
 {
+    /* the RTL clamps the E8M0 shift (byte - 127) to [-128, 127] */
+    if (scale_exp > 127) scale_exp = 127;
+    if (scale_exp < -128) scale_exp = -128;
+
     bf16_bits &= 0xFFFF;
 
     int sign = (bf16_bits >> 15) & 1;

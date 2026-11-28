@@ -156,6 +156,8 @@ def aligned_int_to_bf16(int_in: int, anchor_exp: int, int_width: int) -> int:
 
 
 def bf16_scale_to_e4m3(bf16_bits: int, scale_exp: int) -> int:
+    # the RTL clamps the E8M0 shift (byte - 127) to [-128, 127]: byte 255 acts as +127
+    scale_exp = max(-128, min(127, scale_exp))
     bf16_bits &= 0xFFFF
 
     sign = (bf16_bits >> 15) & 1

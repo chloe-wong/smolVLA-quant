@@ -190,6 +190,8 @@ def _rshift4_rne(x: np.int32) -> np.int32:
 
 @njit(cache=True, inline="always")
 def _bf16_to_e4m3(bf16_bits: np.int32, scale_exp: np.int32) -> np.int32:
+    # the RTL clamps the E8M0 shift (byte - 127) to [-128, 127]
+    scale_exp = min(np.int32(127), max(np.int32(-128), scale_exp))
     bf16_bits = bf16_bits & np.int32(0xFFFF)
     sign      = (bf16_bits >> np.int32(15)) & np.int32(1)
     exp_bf16  = (bf16_bits >> np.int32(7)) & np.int32(0xFF)
