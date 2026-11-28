@@ -151,7 +151,12 @@ def aligned_int_to_bf16(int_in: int, anchor_exp: int, int_width: int) -> int:
     if biased >= 0xFF:
         return 0xFF7F if sign else 0x7F7F
     if biased <= 0:
-        return 0
+        # below the normal range: +0, or -0 if the denormalised fraction is 0 (alignedIntToIEEE + fNFromRecFN + sanitize)
+        adj = biased + 129
+        e = adj if adj > 0 else 0
+        sig9 = ((1 if (e >> 6) else 0) << 7) | (top & 0x7F)
+        denorm = ((sig9 >> 1) >> ((1 - (e & 7)) & 7)) & 0x7F
+        return 0 if denorm else (sign << 15)
     return (sign << 15) | (biased << 7) | (top & 0x7F)
 
 

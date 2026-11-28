@@ -272,8 +272,14 @@ static inline uint16_t aligned_int_to_bf16(int32_t int_in,
     int biased = unb_exp + 127;
     if (biased >= 0xFF)
         return sign ? 0xFF7F : 0x7F7F;
-    if (biased <= 0)
-        return 0;
+    if (biased <= 0) {
+        /* below the normal range: +0, or -0 if the denormalised fraction is 0 (alignedIntToIEEE + fNFromRecFN + sanitize) */
+        int adj = biased + 129;
+        int e = adj > 0 ? adj : 0;
+        int sig9 = (((e >> 6) ? 1 : 0) << 7) | (int)(top & 0x7Fu);
+        int denorm = ((sig9 >> 1) >> ((1 - (e & 7)) & 7)) & 0x7F;
+        return denorm ? 0 : (uint16_t)(sign << 15);
+    }
     return (uint16_t)((sign << 15) | (biased << 7) | (top & 0x7Fu));
 }
 

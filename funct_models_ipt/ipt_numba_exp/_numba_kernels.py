@@ -105,6 +105,15 @@ def _psum_to_aligned(psum_bits: np.int32, anchor: np.int32) -> np.int64:
 
 
 @njit(cache=True, inline="always")
+def _underflow_tail(sign: np.int32, mant: np.int32, biased: np.int32) -> np.int32:
+    """Below the normal range (alignedIntToIEEE + fNFromRecFN + sanitize): +0, or -0 if the denormalised fraction is 0."""
+    e = max(biased + np.int32(129), np.int32(0))
+    sig9 = ((np.int32(1) if e >> np.int32(6) else np.int32(0)) << np.int32(7)) | mant
+    d = ((sig9 >> np.int32(1)) >> ((np.int32(1) - (e & np.int32(7))) & np.int32(7))) & np.int32(0x7F)
+    return np.int32(0) if d else (sign << np.int32(15))
+
+
+@njit(cache=True, inline="always")
 def _f64_to_bf16_rne(f64_val: float) -> np.int32:
     """Convert float64 directly to BF16 with single RNE rounding.
 
@@ -147,7 +156,7 @@ def _f64_to_bf16_rne(f64_val: float) -> np.int32:
     if biased_exp >= np.int32(0xFF):
         return np.int32(0xFF7F) if sign else np.int32(0x7F7F)
     if biased_exp <= np.int32(0):
-        return np.int32(0)
+        return _underflow_tail(sign, top8 & np.int32(0x7F), biased_exp)
 
     return (sign << np.int32(15)) | (biased_exp << np.int32(7)) | (top8 & np.int32(0x7F))
 
