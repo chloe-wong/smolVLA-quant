@@ -215,11 +215,8 @@ static void _build_e4m3_float_lut(void)
         int exp_field = (i >> 3) & 0xF;
         int frac      = i & 0x7;
         float val;
-        if (exp_field == 0) {
-            val = (frac == 0)
-                ? 0.0f
-                : (float)frac / 8.0f * ldexpf(1.0f, 1 - 7);
-        } else if (exp_field == 0xF) {
+        /* e4m3ToBf16: zero/subnormal and the NaN code (exp 15, mant 7) flush to signed zero */
+        if (exp_field == 0 || (exp_field == 0xF && frac == 7)) {
             val = 0.0f;
         } else {
             val = (1.0f + (float)frac / 8.0f) * ldexpf(1.0f, exp_field - 7);

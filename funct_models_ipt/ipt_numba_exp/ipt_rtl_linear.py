@@ -16,7 +16,10 @@ for _i in range(256):
     _sign = (_i >> 7) & 1
     _exp = (_i >> 3) & 0xF
     _frac = _i & 0x7
-    if 0 < _exp < 0xF:
+    # e4m3ToBf16: zero/subnormal and the NaN code (exp 15, mant 7) flush to signed zero
+    if _exp == 0 or (_exp == 0xF and _frac == 7):
+        _E4M3_FLOAT_LUT[_i] = -0.0 if _sign else 0.0
+    else:
         _val = (1.0 + (_frac / 8.0)) * (2.0 ** (_exp - 7))
         _E4M3_FLOAT_LUT[_i] = -_val if _sign else _val
 
@@ -291,7 +294,9 @@ class IPTLinearRTLFunction:
                     sexp_arr,
                     False,
                     addend_sel,
-                    np.int32(self.out_fmt_sel.value),
+                    # BF16 accumulator across K tiles; E4M3 once, at the pop
+                    np.int32(self.out_fmt_sel.value if k_tile == num_k_tiles - 1
+                             else OutputFmtSel.OutBF16.value),
                     MUL_LUT,
                     self.int_width,
                 )
